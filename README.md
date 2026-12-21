@@ -17,7 +17,7 @@ Também dá para digitar o número da plaqueta ou buscar pelo nome do bem.
 - Leitura do número impresso (OCR) com [Tesseract.js](https://github.com/naptha/tesseract.js).
 - Fala o número e o nome do bem ao ler a plaqueta (pode ser desligada).
 - Lanterna, bipe e vibração ao ler.
-- **ATUALIZAÇÕES DE DADOS**: e-mails de quem envia e de quem recebe, e-mail do usuário, troca do PDF do acervo, histórico, exportação em CSV e cópia das configurações.
+- **ATUALIZAÇÕES DE DADOS**: setor que envia, e-mails de quem recebe, coletor atual, troca do PDF do acervo, histórico, exportação em CSV e cópia das configurações.
 - Funciona sem internet: envios feitos offline ficam guardados e são enviados quando a conexão volta.
 - Instalável na tela inicial do celular.
 

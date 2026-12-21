@@ -1,5 +1,5 @@
 /* Guarda o app no aparelho para abrir rápido e funcionar sem internet. */
-const CACHE = 'leitor-patrimonio-v1.1.0';
+const CACHE = 'leitor-patrimonio-v1.2.0';
 const ARQUIVOS = [
   './', 'index.html', 'css/style.css', 'js/app.js', 'js/db.js', 'js/acervo-parser.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',

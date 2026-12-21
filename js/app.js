@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  const VERSAO = '1.1.0';
+  const VERSAO = '1.2.0';
   const PDFJS_WORKER = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
   const TESSERACT = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
   const BARCODE_POLYFILL = 'https://cdn.jsdelivr.net/npm/barcode-detector@2.3.1/dist/iife/pure.js';
@@ -529,29 +529,64 @@
     };
   }
 
+  // Cada campo com o passo a que pertence e a mensagem de erro, se houver.
+  function checarCampos(c) {
+    const email = (v, vazio) => !v ? vazio : EMAIL_RE.test(v) ? '' : 'Confira este e-mail. Exemplo: nome@exemplo.com';
+    const ruins = c.destinatarios.filter(e => !EMAIL_RE.test(e));
+    return [
+      { id: 'rem-nome', passo: 'setor', erro: c.remNome ? '' : 'Escreva o nome do setor.' },
+      { id: 'rem-email', passo: 'setor', erro: email(c.remEmail, 'Escreva o e-mail do setor.') },
+      { id: 'dest', passo: 'recebe', erro: !c.destinatarios.length ? 'Escreva pelo menos um e-mail.'
+        : ruins.length ? `Confira: ${ruins.join(', ')}`
+        : c.destinatarios.length > 5 ? 'Use no máximo 5 e-mails.' : '' },
+      { id: 'user-nome', passo: 'coletor', erro: c.userNome ? '' : 'Escreva o nome do coletor.' },
+      { id: 'user-email', passo: 'coletor', erro: email(c.userEmail, 'Escreva o e-mail do coletor.') },
+      { id: 'url', passo: 'servico', erro: /^https:\/\/script\.google\.com\/.+\/exec$/.test(c.url) ? ''
+        : c.url ? 'O endereço deve começar com https://script.google.com/ e terminar com /exec' : 'Cole o endereço do serviço.' },
+      { id: 'token', passo: 'servico', erro: c.token ? '' : 'Digite a chave de acesso.' }
+    ];
+  }
+
   function validarConfig(c) {
-    const erros = [];
-    if (c.remEmail && !EMAIL_RE.test(c.remEmail)) erros.push('E-mail de quem envia é inválido.');
-    if (!c.destinatarios.length) erros.push('Informe ao menos um e-mail de quem recebe.');
-    c.destinatarios.forEach(e => { if (!EMAIL_RE.test(e)) erros.push(`E-mail inválido: ${e}`); });
-    if (c.destinatarios.length > 5) erros.push('No máximo 5 e-mails de quem recebe.');
-    if (!c.userEmail) erros.push('Informe o seu e-mail.');
-    else if (!EMAIL_RE.test(c.userEmail)) erros.push('Seu e-mail é inválido.');
-    if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(c.url)) erros.push('O endereço do serviço deve começar com https://script.google.com/');
-    if (!c.token) erros.push('Informe a chave de acesso.');
-    return erros;
+    return checarCampos(c).filter(x => x.erro);
+  }
+
+  function mostrarErro(campo) {
+    $('erro-' + campo.id).textContent = campo.erro;
+    $('cfg-' + campo.id).classList.toggle('invalido', !!campo.erro);
   }
 
   async function salvarConfig(ev) {
     ev && ev.preventDefault();
     const c = lerFormConfig();
-    const erros = validarConfig(c);
     estado.config = c;
     await DB.set('config', c);
+    const campos = checarCampos(c);
+    campos.forEach(mostrarErro);
     verificarConfiguracao();
-    if (erros.length) status($('config-status'), 'Salvo, mas falta ajustar: ' + erros.join(' '), 'erro');
-    else { status($('config-status'), 'Configurações salvas.', 'ok'); toast('Configurações salvas', 'ok'); }
+    const erros = campos.filter(x => x.erro);
+    if (erros.length) {
+      status($('config-status'), 'Falta corrigir o que está em vermelho.', 'erro');
+      if (erros.some(x => x.passo === 'servico')) $('passo-servico').open = true;
+      const alvo = $('cfg-' + erros[0].id);
+      alvo.focus({ preventScroll: true });
+      alvo.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else {
+      status($('config-status'), 'Tudo salvo.', 'ok');
+      toast('Tudo salvo', 'ok');
+    }
     return erros;
+  }
+
+  // Guarda sozinho ao sair de cada campo, para ninguém perder o que digitou.
+  async function salvarCampo(ev) {
+    const id = ev.target.id.replace('cfg-', '');
+    estado.config = lerFormConfig();
+    await DB.set('config', estado.config);
+    const campo = checarCampos(estado.config).find(x => x.id === id);
+    if (campo) mostrarErro(campo);
+    status($('config-status'), '');
+    verificarConfiguracao();
   }
 
   async function salvarPreferencias() {
@@ -559,15 +594,28 @@
     await DB.set('config', estado.config);
   }
 
+  // Atualiza os selos "Pronto / Falta", o aviso inicial e o nome do coletor.
   function verificarConfiguracao() {
-    const faltas = [];
-    if (!estado.lista.length) faltas.push('carregar o PDF do acervo');
-    if (validarConfig(estado.config).length) faltas.push('preencher os e-mails e o serviço de envio');
+    const erros = validarConfig(estado.config);
+    const passos = ['setor', 'recebe', 'coletor', 'servico', 'acervo'];
+    const nomes = { setor: 'Setor que envia', recebe: 'Quem recebe', coletor: 'Coletor atual', servico: 'Ligação com o e-mail', acervo: 'Lista de bens' };
+    const faltas = passos.filter(p => p === 'acervo' ? !estado.lista.length : erros.some(e => e.passo === p));
+    for (const p of passos) {
+      const falta = faltas.includes(p);
+      const cartao = $('passo-' + p);
+      cartao.classList.toggle('pronto', !falta);
+      cartao.querySelector('.passo-selo').textContent = falta ? 'Falta' : 'Pronto';
+    }
+    const lista = faltas.map(p => nomes[p]).join(', ');
+    $('resumo').textContent = faltas.length ? `Falta preencher: ${lista}.` : 'Tudo pronto. Já pode coletar.';
+    $('resumo').classList.toggle('ok', !faltas.length);
     const box = $('aviso-config');
+    box.hidden = !faltas.length;
     if (faltas.length) {
-      box.innerHTML = `Antes de usar: ${faltas.join(' e ')} em <button class="link" data-ir="tela-dados" type="button">Atualizações de dados</button>.`;
-      box.hidden = false;
-    } else box.hidden = true;
+      box.innerHTML = `Antes de coletar, falta preencher: <b>${esc(lista)}</b>. <button class="link" data-ir="tela-dados" type="button">Preencher agora</button>`;
+    }
+    $('coletor-atual').hidden = !estado.config.userNome;
+    $('coletor-nome').textContent = estado.config.userNome;
   }
 
   // ----------------------------------------------------------------- envio
@@ -624,7 +672,7 @@
     }
     const erros = validarConfig(estado.config);
     if (erros.length) {
-      status(st, 'Configure os e-mails em “Atualizações de dados” antes de enviar.', 'erro');
+      status(st, 'Falta preencher os dados em “Atualizações de dados”.', 'erro');
       return;
     }
     const btn = $('btn-enviar'); btn.disabled = true; btn.textContent = 'ENVIANDO…';
@@ -796,7 +844,14 @@
     document.querySelectorAll('.aba').forEach(a => a.addEventListener('click', () => irPara(a.dataset.tela)));
     document.addEventListener('click', (e) => {
       const ir = e.target.closest('[data-ir]');
-      if (ir) irPara(ir.dataset.ir);
+      if (!ir) return;
+      irPara(ir.dataset.ir);
+      if (ir.dataset.foco) {
+        const alvo = $(ir.dataset.foco);
+        alvo.focus({ preventScroll: true });
+        alvo.select();
+        alvo.scrollIntoView({ block: 'center' });
+      }
     });
     $('btn-camera').addEventListener('click', abrirCamera);
     $('btn-ocr').addEventListener('click', lerTexto);
@@ -815,6 +870,7 @@
     $('destino').addEventListener('input', () => $('destino').classList.remove('invalido'));
     $('form-envio').addEventListener('submit', enviar);
     $('form-config').addEventListener('submit', salvarConfig);
+    $('form-config').addEventListener('change', salvarCampo);
     $('btn-testar').addEventListener('click', testarEnvio);
     $('pdf-input').addEventListener('change', (e) => importarPdf(e.target.files[0]));
     ['cfg-som', 'cfg-vibrar', 'cfg-voz', 'cfg-continuo'].forEach(id => $(id).addEventListener('change', salvarPreferencias));

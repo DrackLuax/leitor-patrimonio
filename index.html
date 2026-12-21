@@ -28,6 +28,8 @@
     <section id="tela-coletar" class="tela ativa" aria-labelledby="aba-coletar">
       <div id="aviso-config" class="aviso" hidden></div>
 
+      <p id="coletor-atual" class="coletor-atual" hidden>Coletor atual: <b id="coletor-nome"></b> <button class="link" data-ir="tela-dados" data-foco="cfg-user-nome" type="button">Trocar</button></p>
+
       <div class="cartao camera-cartao">
         <div id="leitor" class="leitor" hidden>
           <video id="video" playsinline muted></video>
@@ -89,40 +91,58 @@
     <!-- ============ TELA: ATUALIZAÇÕES DE DADOS ============ -->
     <section id="tela-dados" class="tela" aria-labelledby="aba-dados">
       <h2 class="titulo-tela">ATUALIZAÇÕES DE DADOS</h2>
+      <p id="resumo" class="resumo" role="status"></p>
 
-      <form id="form-config" class="cartao" novalidate>
-        <h3>E-mails</h3>
-        <label class="rotulo" for="cfg-rem-nome">Nome de quem envia</label>
-        <input id="cfg-rem-nome" type="text" placeholder="Ex.: Setor de Patrimônio PR/AP">
-        <label class="rotulo" for="cfg-rem-email">E-mail de quem envia <small>(respostas vão para ele)</small></label>
-        <input id="cfg-rem-email" type="email" placeholder="nome@exemplo.com">
-
-        <label class="rotulo" for="cfg-dest">E-mails de quem recebe <small>(um por linha)</small></label>
-        <textarea id="cfg-dest" rows="3" placeholder="responsavel@exemplo.com"></textarea>
-
-        <label class="rotulo" for="cfg-user-nome">Seu nome</label>
-        <input id="cfg-user-nome" type="text" placeholder="Quem está coletando">
-        <label class="rotulo" for="cfg-user-email">Seu e-mail <small>(recebe uma cópia)</small></label>
-        <input id="cfg-user-email" type="email" placeholder="voce@exemplo.com">
-
-        <h3>Serviço de envio</h3>
-        <label class="rotulo" for="cfg-url">Endereço do serviço (Google Apps Script)</label>
-        <input id="cfg-url" type="url" placeholder="https://script.google.com/macros/s/.../exec">
-        <label class="rotulo" for="cfg-token">Chave de acesso</label>
-        <input id="cfg-token" type="password" autocomplete="off" placeholder="A mesma chave cadastrada no script">
-
-        <div class="botoes">
-          <button class="btn btn-primario" type="submit">Salvar</button>
-          <button id="btn-testar" class="btn btn-secundario" type="button">Enviar e-mail de teste</button>
+      <form id="form-config" novalidate>
+        <div class="cartao passo" id="passo-setor">
+          <div class="passo-topo"><span class="passo-num">1</span><h3>Setor que envia</h3><span class="passo-selo"></span></div>
+          <label class="rotulo" for="cfg-rem-nome">Nome do setor</label>
+          <input id="cfg-rem-nome" type="text" autocomplete="off" placeholder="Ex.: Setor de Patrimônio">
+          <p class="erro-campo" id="erro-rem-nome"></p>
+          <label class="rotulo" for="cfg-rem-email">E-mail do setor</label>
+          <input id="cfg-rem-email" type="email" autocomplete="off" autocapitalize="none" placeholder="setor@exemplo.com">
+          <p class="erro-campo" id="erro-rem-email"></p>
         </div>
+
+        <div class="cartao passo" id="passo-recebe">
+          <div class="passo-topo"><span class="passo-num">2</span><h3>Quem recebe</h3><span class="passo-selo"></span></div>
+          <label class="rotulo" for="cfg-dest">E-mails <small>(um em cada linha)</small></label>
+          <textarea id="cfg-dest" rows="3" inputmode="email" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="primeiro@exemplo.com&#10;segundo@exemplo.com"></textarea>
+          <p class="erro-campo" id="erro-dest"></p>
+        </div>
+
+        <div class="cartao passo" id="passo-coletor">
+          <div class="passo-topo"><span class="passo-num">3</span><h3>Coletor atual</h3><span class="passo-selo"></span></div>
+          <p class="texto-suave">Quem está usando o celular agora. Mudou a pessoa? Troque aqui.</p>
+          <label class="rotulo" for="cfg-user-nome">Nome do coletor</label>
+          <input id="cfg-user-nome" type="text" autocomplete="off" placeholder="Ex.: Maria Silva">
+          <p class="erro-campo" id="erro-user-nome"></p>
+          <label class="rotulo" for="cfg-user-email">E-mail do coletor <small>(recebe uma cópia)</small></label>
+          <input id="cfg-user-email" type="email" autocomplete="off" autocapitalize="none" placeholder="coletor@exemplo.com">
+          <p class="erro-campo" id="erro-user-email"></p>
+        </div>
+
+        <details class="cartao passo" id="passo-servico">
+          <summary class="passo-topo"><span class="passo-num">4</span><h3>Ligação com o e-mail</h3><span class="passo-selo"></span></summary>
+          <p class="texto-suave">Feita uma única vez, por quem instalou o app. Depois disso, não precisa mexer.</p>
+          <label class="rotulo" for="cfg-url">Endereço do serviço</label>
+          <input id="cfg-url" type="url" autocomplete="off" autocapitalize="none" placeholder="https://script.google.com/macros/s/.../exec">
+          <p class="erro-campo" id="erro-url"></p>
+          <label class="rotulo" for="cfg-token">Chave de acesso</label>
+          <input id="cfg-token" type="password" autocomplete="off" placeholder="A mesma chave cadastrada no script">
+          <p class="erro-campo" id="erro-token"></p>
+        </details>
+
+        <button class="btn btn-primario btn-salvar" type="submit">SALVAR</button>
         <p id="config-status" class="status-linha" role="status"></p>
+        <button id="btn-testar" class="btn btn-secundario btn-largo" type="button">Enviar e-mail de teste</button>
       </form>
 
-      <div class="cartao">
-        <h3>Acervo patrimonial (PDF)</h3>
+      <div class="cartao passo" id="passo-acervo">
+        <div class="passo-topo"><span class="passo-num">5</span><h3>Lista de bens (PDF do acervo)</h3><span class="passo-selo"></span></div>
         <p id="acervo-info" class="texto-suave">Nenhum acervo carregado.</p>
         <label class="btn btn-primario btn-arquivo">
-          Carregar novo PDF do acervo
+          Escolher o PDF
           <input id="pdf-input" type="file" accept="application/pdf,.pdf" hidden>
         </label>
         <progress id="pdf-progresso" max="100" value="0" hidden></progress>
