@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1c2b6b">
+  <meta name="description" content="Leitura de plaquetas de patrimônio e registro de movimentação de bens.">
+  <title>Leitor de Patrimônio</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topo">
+    <div class="topo-marca">
+      <img src="icons/icon-192.png" alt="" width="34" height="34">
+      <div>
+        <h1>Leitor de Patrimônio</h1>
+        <p id="topo-acervo">Acervo não carregado</p>
+      </div>
+    </div>
+    <span id="rede" class="rede" title="Conexão">●</span>
+  </header>
+
+  <main>
+    <!-- ============ TELA: COLETAR ============ -->
+    <section id="tela-coletar" class="tela ativa" aria-labelledby="aba-coletar">
+      <div id="aviso-config" class="aviso" hidden></div>
+
+      <div class="cartao camera-cartao">
+        <div id="leitor" class="leitor" hidden>
+          <video id="video" playsinline muted></video>
+          <div class="mira" aria-hidden="true"><span></span></div>
+        </div>
+        <div id="camera-parada" class="camera-parada">
+          <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><path fill="currentColor" d="M4 4h4V2H2v6h2zm12-2v2h4v4h2V2zM4 16H2v6h6v-2H4zm16 4h-4v2h6v-6h-2zM7 7h2v10H7zm4 0h1v10h-1zm3 0h2v10h-2zm3 0h1v10h-1z"/></svg>
+          <p>Aponte a câmera para a plaqueta de patrimônio</p>
+        </div>
+        <div class="camera-acoes">
+          <button id="btn-camera" class="btn btn-primario" type="button">Abrir câmera</button>
+          <button id="btn-ocr" class="btn btn-secundario" type="button" hidden>Ler número escrito</button>
+          <button id="btn-lanterna" class="btn btn-secundario btn-icone" type="button" hidden aria-label="Lanterna" title="Lanterna">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M7 2h10v4l-3 4v12h-4V10L7 6zm4 10v2h2v-2z"/></svg>
+          </button>
+        </div>
+        <p id="camera-status" class="status-linha" role="status"></p>
+      </div>
+
+      <div class="cartao">
+        <label class="rotulo" for="manual">Ou digite o número da plaqueta</label>
+        <div class="linha-busca">
+          <input id="manual" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" placeholder="Ex.: AP500550 ou 12004566">
+          <button id="btn-buscar" class="btn btn-secundario" type="button">Buscar</button>
+        </div>
+        <ul id="sugestoes" class="sugestoes" hidden></ul>
+      </div>
+
+      <div id="resultado" class="cartao resultado" hidden>
+        <div class="resultado-topo">
+          <span class="etiqueta">Plaqueta</span>
+          <span id="r-situacao" class="selo"></span>
+        </div>
+        <p id="r-numero" class="numero"></p>
+        <p class="etiqueta">Nome do patrimônio</p>
+        <p id="r-nome" class="nome"></p>
+        <button id="btn-ouvir" class="btn btn-secundario btn-ouvir" type="button">Ouvir</button>
+        <details class="detalhes">
+          <summary>Mais informações</summary>
+          <dl>
+            <dt>Descrição completa</dt><dd id="r-descricao"></dd>
+            <dt>Localização atual</dt><dd id="r-local"></dd>
+            <dt>Patrimônio antigo</dt><dd id="r-antigo"></dd>
+          </dl>
+        </details>
+
+        <form id="form-envio" novalidate>
+          <label class="rotulo rotulo-forte" for="destino">UL DESTINO</label>
+          <input id="destino" type="text" list="destinos-recentes" autocomplete="off" placeholder="Ex.: sala 504 ou ambiente 302" required>
+          <datalist id="destinos-recentes"></datalist>
+          <button id="btn-enviar" class="btn btn-enviar" type="submit">ENVIAR</button>
+        </form>
+        <p id="envio-status" class="status-linha" role="status"></p>
+      </div>
+
+      <div id="nao-encontrado" class="cartao aviso aviso-erro" hidden></div>
+    </section>
+
+    <!-- ============ TELA: ATUALIZAÇÕES DE DADOS ============ -->
+    <section id="tela-dados" class="tela" aria-labelledby="aba-dados">
+      <h2 class="titulo-tela">ATUALIZAÇÕES DE DADOS</h2>
+
+      <form id="form-config" class="cartao" novalidate>
+        <h3>E-mails</h3>
+        <label class="rotulo" for="cfg-rem-nome">Nome de quem envia</label>
+        <input id="cfg-rem-nome" type="text" placeholder="Ex.: Setor de Patrimônio PR/AP">
+        <label class="rotulo" for="cfg-rem-email">E-mail de quem envia <small>(respostas vão para ele)</small></label>
+        <input id="cfg-rem-email" type="email" placeholder="nome@exemplo.com">
+
+        <label class="rotulo" for="cfg-dest">E-mails de quem recebe <small>(um por linha)</small></label>
+        <textarea id="cfg-dest" rows="3" placeholder="responsavel@exemplo.com"></textarea>
+
+        <label class="rotulo" for="cfg-user-nome">Seu nome</label>
+        <input id="cfg-user-nome" type="text" placeholder="Quem está coletando">
+        <label class="rotulo" for="cfg-user-email">Seu e-mail <small>(recebe uma cópia)</small></label>
+        <input id="cfg-user-email" type="email" placeholder="voce@exemplo.com">
+
+        <h3>Serviço de envio</h3>
+        <label class="rotulo" for="cfg-url">Endereço do serviço (Google Apps Script)</label>
+        <input id="cfg-url" type="url" placeholder="https://script.google.com/macros/s/.../exec">
+        <label class="rotulo" for="cfg-token">Chave de acesso</label>
+        <input id="cfg-token" type="password" autocomplete="off" placeholder="A mesma chave cadastrada no script">
+
+        <div class="botoes">
+          <button class="btn btn-primario" type="submit">Salvar</button>
+          <button id="btn-testar" class="btn btn-secundario" type="button">Enviar e-mail de teste</button>
+        </div>
+        <p id="config-status" class="status-linha" role="status"></p>
+      </form>
+
+      <div class="cartao">
+        <h3>Acervo patrimonial (PDF)</h3>
+        <p id="acervo-info" class="texto-suave">Nenhum acervo carregado.</p>
+        <label class="btn btn-primario btn-arquivo">
+          Carregar novo PDF do acervo
+          <input id="pdf-input" type="file" accept="application/pdf,.pdf" hidden>
+        </label>
+        <progress id="pdf-progresso" max="100" value="0" hidden></progress>
+        <p id="pdf-status" class="status-linha" role="status"></p>
+      </div>
+
+      <div class="cartao">
+        <h3>Leitura</h3>
+        <label class="chave"><input id="cfg-som" type="checkbox"> Bipe ao ler a plaqueta</label>
+        <label class="chave"><input id="cfg-vibrar" type="checkbox"> Vibrar ao ler a plaqueta</label>
+        <label class="chave"><input id="cfg-voz" type="checkbox"> Falar o número e o nome ao ler a plaqueta</label>
+        <label class="chave"><input id="cfg-continuo" type="checkbox"> Reabrir a câmera depois de enviar</label>
+      </div>
+
+      <div class="cartao">
+        <div class="cabecalho-linha">
+          <h3>Histórico de envios</h3>
+          <span id="pendentes" class="selo selo-alerta" hidden></span>
+        </div>
+        <ul id="historico" class="historico"></ul>
+        <div class="botoes">
+          <button id="btn-reenviar" class="btn btn-secundario" type="button" hidden>Reenviar pendentes</button>
+          <button id="btn-csv" class="btn btn-secundario" type="button">Exportar planilha (CSV)</button>
+          <button id="btn-limpar" class="btn btn-perigo" type="button">Limpar histórico</button>
+        </div>
+      </div>
+
+      <div class="cartao">
+        <h3>Cópia de segurança das configurações</h3>
+        <p class="texto-suave">Para passar as configurações para outro celular.</p>
+        <div class="botoes">
+          <button id="btn-exportar" class="btn btn-secundario" type="button">Exportar</button>
+          <label class="btn btn-secundario btn-arquivo">Importar<input id="cfg-import" type="file" accept="application/json,.json" hidden></label>
+        </div>
+      </div>
+
+      <p class="rodape">Versão <span id="versao"></span></p>
+    </section>
+  </main>
+
+  <nav class="abas" role="tablist">
+    <button id="aba-coletar" class="aba ativa" role="tab" aria-selected="true" data-tela="tela-coletar" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h4V2H2v6h2zm12-2v2h4v4h2V2zM4 16H2v6h6v-2H4zm16 4h-4v2h6v-6h-2zM7 7h2v10H7zm4 0h1v10h-1zm3 0h2v10h-2zm3 0h1v10h-1z"/></svg>
+      Coletar
+    </button>
+    <button id="aba-dados" class="aba" role="tab" aria-selected="false" data-tela="tela-dados" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1L11 21h4l.4-2.9a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>
+      Atualizações de dados
+    </button>
+  </nav>
+
+  <div id="toast" class="toast" role="alert" hidden></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js" defer></script>
+  <script src="js/acervo-parser.js" defer></script>
+  <script src="js/db.js" defer></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>

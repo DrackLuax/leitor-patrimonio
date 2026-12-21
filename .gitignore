@@ -1,0 +1,7 @@
+# Dados do acervo e configurações ficam só no aparelho, nunca no repositório
+*.pdf
+*.json
+!manifest.webmanifest
+node_modules/
+.DS_Store
+Thumbs.db
